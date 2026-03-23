@@ -1,0 +1,15 @@
+services:
+    scipy:
+      build: .
+      ports:
+        - "8001:8000"
+      env_file:
+        - .env
+      networks:
+        - scholio
+      restart: unless-stopped
+
+networks:
+    scholio:
+      external: true
+      name: svelte-thinking_default
