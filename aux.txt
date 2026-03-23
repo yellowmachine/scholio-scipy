@@ -1,0 +1,82 @@
+Scaffolding del microservicio scipy
+
+  1. Crear el repo
+
+  mkdir scholio-scipy && cd scholio-scipy
+  git init
+  gh repo create scholio-scipy --private --source=. --push
+
+  2. Estructura de archivos
+
+  mkdir -p app/routers schemas tests
+  touch app/__init__.py app/main.py app/config.py app/dependencies.py app/loader.py
+  touch app/routers/__init__.py app/routers/stats.py
+  touch schemas/__init__.py schemas/common.py schemas/stats.py
+  touch Dockerfile .env.example .gitignore requirements.txt
+
+  3. .gitignore
+
+  cat > .gitignore << 'EOF'
+  __pycache__/
+  *.pyc
+  .venv/
+  .env
+  EOF
+
+  4. Entorno virtual e instalar dependencias
+
+  python -m venv .venv
+  source .venv/bin/activate
+  pip install fastapi uvicorn[standard] pydantic-settings minio pandas numpy scipy pyarrow
+  pip freeze > requirements.txt
+
+  5. app/config.py — settings base
+
+  from pydantic_settings import BaseSettings
+
+  class Settings(BaseSettings):
+      api_key: str
+      minio_endpoint: str
+      minio_access_key: str
+      minio_secret_key: str
+      minio_secure: bool = True
+
+      class Config:
+          env_file = ".env"
+
+  settings = Settings()
+
+  6. app/main.py — entry point mínimo
+
+  from fastapi import FastAPI
+  from app.routers import stats
+
+  app = FastAPI(title="Scholio SciPy Service", docs_url="/docs")
+  app.include_router(stats.router)
+
+  @app.get("/health")
+  def health():
+      return {"ok": True}
+
+  7. .env.example
+
+  API_KEY=change-me
+  MINIO_ENDPOINT=minio.scholio.review
+  MINIO_ACCESS_KEY=...
+  MINIO_SECRET_KEY=...
+  MINIO_SECURE=true
+
+  8. Levantar en dev
+
+  uvicorn app.main:app --reload --port 8001
+  # FastAPI autodocs en http://localhost:8001/docs
+
+  9. Dockerfile (ya lo tienes de antes)
+
+  Copiar el Dockerfile de la conversación anterior y hacer:
+
+  docker build -t scholio-scipy .
+  docker run -p 8001:8000 --env-file .env scholio-scipy
+
+  ---
+  Con eso tienes un repo operativo, el entorno listo y el health check respondiendo. Rellenas los routers con los contratos de API que ya diseñamos y ya está.
